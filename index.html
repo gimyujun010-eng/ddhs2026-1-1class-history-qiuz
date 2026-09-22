@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>역사 퀴즈 연습장</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;background:#f4f6f8;color:#17191c}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 16px}
+h1{font-size:20px;margin:0}.wrap{max-width:760px;margin:auto;padding:14px 14px 40px}.tabs{display:flex;gap:8px;overflow:auto;padding:10px 0}.tab{border:0;background:#e9edf2;padding:10px 14px;border-radius:999px;white-space:nowrap;font-weight:700}.tab.on{background:#111;color:#fff}
+.card{background:#fff;border-radius:18px;padding:18px;margin:10px 0;box-shadow:0 2px 12px #0000000b;border:1px solid #e8eaed}
+.big{font-size:22px;font-weight:800;line-height:1.45}.muted{color:#69707a;font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+input,textarea,select{width:100%;font:inherit;border:1px solid #d8dde3;border-radius:12px;padding:12px;background:#fff}textarea{min-height:90px;resize:vertical}
+button{font:inherit;font-weight:750;border:0;border-radius:12px;padding:12px 14px;background:#e9edf2;cursor:pointer}.primary{background:#111;color:#fff}.danger{background:#fee2e2;color:#991b1b}.ok{background:#dcfce7;color:#166534}.warn{background:#fef3c7;color:#92400e}
+.answer{min-height:58px;margin-top:10px;background:#f7f8fa;border-radius:12px;padding:12px;white-space:pre-wrap}
+.progress{height:8px;background:#e8ebef;border-radius:99px;overflow:hidden;margin:12px 0}.bar{height:100%;background:#111;width:0}
+.option{width:100%;text-align:left;margin:6px 0}.hidden{display:none}.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat div{background:#f7f8fa;padding:12px;border-radius:12px;text-align:center}.stat b{font-size:20px;display:block}
+.item{border-top:1px solid #eee;padding:14px 0}.item:first-child{border-top:0}.item-title{font-weight:800}.pill{display:inline-block;background:#eef1f5;padding:4px 8px;border-radius:999px;font-size:12px;margin:3px 3px 0 0}
+.smallbtn{padding:8px 10px;font-size:13px}.live{color:#2563eb;font-size:14px;margin-top:6px;min-height:20px}
+@media(max-width:480px){.wrap{padding:10px}.card{padding:15px}.big{font-size:20px}.stat{grid-template-columns:1fr 1fr}.stat div:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><h1>📚 역사 퀴즈 연습장</h1></header>
+<div class="wrap">
+<div class="tabs">
+<button class="tab on" data-tab="quiz">퀴즈</button>
+<button class="tab" data-tab="wrong">오답 퀴즈</button>
+<button class="tab" data-tab="manage">문제 관리</button>
+</div>
+
+<section id="quiz">
+<div class="card">
+<div class="muted" id="modeText">전체 문제 랜덤</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="big" id="qtext">문제를 불러오는 중...</div>
+<div id="category"></div>
+<div style="margin-top:14px">
+<textarea id="answerInput" placeholder="휴대폰으로 답을 입력하세요..." oninput="liveAnswer()"></textarea>
+<div class="live" id="liveText"></div>
+</div>
+<div class="row" style="margin-top:10px">
+<button class="primary" onclick="checkAnswer()">정답 확인</button>
+<button onclick="skipQuestion()">건너뛰기</button>
+</div>
+<div id="result" class="answer hidden"></div>
+</div>
+<div class="card">
+<div class="stat">
+<div><b id="score">0</b>점</div>
+<div><b id="correct">0</b>정답</div>
+<div><b id="rate">0%</b>정답률</div>
+</div>
+</div>
+</section>
+
+<section id="wrong" class="hidden">
+<div class="card">
+<h2>🔥 오답 집중 퀴즈</h2>
+<p class="muted">최근 기록에서 오답률이 높은 문제부터 출제합니다.</p>
+<button class="primary" onclick="startWrong()">오답 퀴즈 시작</button>
+</div>
+<div class="card" id="wrongList"></div>
+</section>
+
+<section id="manage" class="hidden">
+<div class="card">
+<h2 id="formTitle">문제 추가</h2>
+<input type="hidden" id="editId">
+<label>문제</label><input id="fQ" placeholder="예: 무단통치의 특징은?">
+<label style="display:block;margin-top:10px">정답 키워드</label>
+<textarea id="fK" placeholder="쉼표로 여러 개 입력&#10;예: 1910년, 헌병경찰통치"></textarea>
+<div class="muted">판정 방식: 하나라도 포함되면 정답입니다. 키워드는 대소문자와 앞뒤 공백을 무시합니다.</div>
+<label style="display:block;margin-top:10px">해설</label><textarea id="fE" placeholder="정답 해설"></textarea>
+<label style="display:block;margin-top:10px">단원/시대</label><input id="fC" placeholder="예: 일제강점기">
+<div class="row" style="margin-top:10px"><button class="primary" onclick="saveQuestion()">저장</button><button onclick="clearForm()">입력 초기화</button></div>
+</div>
+<div class="card"><h2>내 문제 <span class="muted" id="count"></span></h2><div id="questionList"></div></div>
+<div class="card">
+<h3>데이터 백업</h3>
+<div class="row"><button onclick="exportData()">문제 내보내기</button><label style="display:block;background:#e9edf2;padding:12px;border-radius:12px;text-align:center;font-weight:750;cursor:pointer">문제 가져오기<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label></div>
+</div>
+</section>
+</div>
+
+<script>
+const seed=[
+{id:"1",q:"무단통치의 시기와 통치 방식을 나타내는 키워드는?",k:["1910년","헌병경찰통치"],e:"1910년대 일제는 헌병경찰을 앞세운 무단통치를 실시하였다.",c:"일제강점기",seen:0,wrong:0,correct:0},
+{id:"2",q:"흥선대원군이 외세의 통상 요구에 맞서 실시한 정책은?",k:["통상수교거부정책","통상 수교 거부 정책"],e:"흥선대원군은 외세의 통상 요구에 맞서 통상 수교 거부 정책을 실시하였다.",c:"개항 전후",seen:0,wrong:0,correct:0}
+];
+let questions=JSON.parse(localStorage.getItem("historyQuizQuestions")||"null")||seed;
+let stats=JSON.parse(localStorage.getItem("historyQuizStats")||"{}");
+let session=[],idx=0,correct=0,answered=0,wrongMode=false,locked=false;
+
+function save(){localStorage.setItem("historyQuizQuestions",JSON.stringify(questions));localStorage.setItem("historyQuizStats",JSON.stringify(stats))}
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function startQuiz(arr=questions,mode=false){session=shuffle(arr);idx=0;correct=0;answered=0;wrongMode=mode;locked=false;document.getElementById("modeText").textContent=mode?"오답률 높은 문제 랜덤":"전체 문제 랜덤";renderQ()}
+function renderQ(){
+ if(!session.length){document.getElementById("qtext").textContent="문제가 없습니다.";return}
+ if(idx>=session.length){finish();return}
+ locked=false;let q=session[idx];document.getElementById("qtext").textContent=q.q;document.getElementById("category").innerHTML=q.c?`<span class="pill">${esc(q.c)}</span>`:"";document.getElementById("answerInput").value="";document.getElementById("liveText").textContent="";document.getElementById("result").classList.add("hidden");document.getElementById("bar").style.width=(idx/session.length*100)+"%";updateStats()
+}
+function liveAnswer(){let v=document.getElementById("answerInput").value;document.getElementById("liveText").textContent=v?"입력 중: "+v:""}
+function normalize(s){return s.toLowerCase().replace(/\s+/g,"").trim()}
+function checkAnswer(){
+ if(locked)return;locked=true;let q=session[idx],ans=normalize(document.getElementById("answerInput").value),keys=q.k.map(normalize).filter(Boolean),hit=keys.some(k=>ans.includes(k));
+ q.seen=(q.seen||0)+1;answered++;
+ if(hit){correct++;q.correct=(q.correct||0)+1}
+ else{q.wrong=(q.wrong||0)+1}
+ stats[q.id]={seen:q.seen,wrong:q.wrong,correct:q.correct};
+ save();
+ let r=document.getElementById("result");r.classList.remove("hidden");r.className="answer "+(hit?"ok":"warn");r.textContent=(hit?"✅ 정답입니다!":"❌ 오답입니다.")+"\n정답 키워드: "+q.k.join(", ")+(q.e?"\n해설: "+q.e:"");
+ updateStats();
+}
+function skipQuestion(){if(!locked){let q=session[idx];q.seen=(q.seen||0)+1;q.wrong=(q.wrong||0)+1;stats[q.id]={seen:q.seen,wrong:q.wrong,correct:q.correct||0};save()}idx++;renderQ()}
+function updateStats(){document.getElementById("score").textContent=correct*10;document.getElementById("correct").textContent=correct;document.getElementById("rate").textContent=(answered?Math.round(correct/answered*100):0)+"%"}
+function finish(){document.getElementById("qtext").textContent=`🎉 퀴즈 완료! ${correct}/${answered} 정답`;document.getElementById("category").innerHTML="";document.getElementById("bar").style.width="100%";document.getElementById("result").classList.add("hidden");updateStats()}
+function startWrong(){
+ let arr=questions.filter(q=>(q.wrong||0)>0).sort((a,b)=>(b.wrong/(b.seen||1))-(a.wrong/(a.seen||1))||b.wrong-a.wrong);
+ if(!arr.length){alert("아직 오답 기록이 없습니다.");return}
+ switchTab("quiz");startQuiz(arr,true)
+}
+function renderManage(){
+ document.getElementById("count").textContent=`(${questions.length}개)`;
+ document.getElementById("questionList").innerHTML=questions.map(q=>`<div class="item"><div class="item-title">${esc(q.q)}</div><div>${q.k.map(x=>`<span class="pill">${esc(x)}</span>`).join("")}</div><div class="muted">${esc(q.c||"단원 없음")} · 오답 ${q.wrong||0}회 / 풀이 ${q.seen||0}회</div><div class="row" style="margin-top:7px"><button class="smallbtn" onclick="editQuestion('${q.id}')">수정</button><button class="smallbtn danger" onclick="deleteQuestion('${q.id}')">삭제</button></div></div>`).join("");
+ renderWrong();
+}
+function saveQuestion(){
+ let q=document.getElementById("fQ").value.trim(),k=document.getElementById("fK").value.split(",").map(x=>x.trim()).filter(Boolean),e=document.getElementById("fE").value.trim(),c=document.getElementById("fC").value.trim(),id=document.getElementById("editId").value;
+ if(!q||!k.length){alert("문제와 정답 키워드는 입력해야 합니다.");return}
+ if(id){let x=questions.find(x=>x.id===id);Object.assign(x,{q,k,e,c})}else questions.push({id:Date.now().toString(),q,k,e,c,seen:0,wrong:0,correct:0});
+ save();clearForm();renderManage();startQuiz()
+}
+function editQuestion(id){let q=questions.find(x=>x.id===id);document.getElementById("editId").value=id;document.getElementById("fQ").value=q.q;document.getElementById("fK").value=q.k.join(", ");document.getElementById("fE").value=q.e||"";document.getElementById("fC").value=q.c||"";document.getElementById("formTitle").textContent="문제 수정";window.scrollTo({top:0,behavior:"smooth"})}
+function deleteQuestion(id){if(confirm("이 문제를 삭제할까요?")){questions=questions.filter(q=>q.id!==id);save();renderManage();startQuiz()}}
+function clearForm(){["editId","fQ","fK","fE","fC"].forEach(id=>document.getElementById(id).value="");document.getElementById("formTitle").textContent="문제 추가"}
+function renderWrong(){
+ let arr=[...questions].filter(q=>(q.seen||0)>0).sort((a,b)=>(b.wrong/(b.seen||1))-(a.wrong/(a.seen||1)));
+ document.getElementById("wrongList").innerHTML=arr.length?arr.map(q=>`<div class="item"><b>${esc(q.q)}</b><div class="muted">오답 ${q.wrong||0}회 / 풀이 ${q.seen||0}회 · 오답률 ${Math.round((q.wrong||0)/(q.seen||1)*100)}%</div></div>`).join(""):"아직 퀴즈 기록이 없습니다."
+}
+function switchTab(t){
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.tab===t));document.querySelectorAll("section").forEach(x=>x.classList.toggle("hidden",x.id!==t));
+ if(t==="manage"){renderManage()} if(t==="wrong"){renderWrong()}
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function exportData(){let blob=new Blob([JSON.stringify(questions,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="역사퀴즈_문제.json";a.click();URL.revokeObjectURL(a.href)}
+function importData(ev){let f=ev.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x))throw 0;questions=x.map(q=>({...q,id:String(q.id||Date.now()+Math.random())}));save();renderManage();startQuiz();alert("문제를 가져왔습니다.")}catch(e){alert("올바른 JSON 파일이 아닙니다.")}};r.readAsText(f)}
+startQuiz();
+</script>
+</body>
+</html>
