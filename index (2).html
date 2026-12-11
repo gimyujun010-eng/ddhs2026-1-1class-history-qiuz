@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10101a">
+<title>DUB PARTY — Voice your scene</title>
+<style>
+:root{--bg:#0e0e17;--panel:#171725;--panel2:#202033;--line:#303047;--text:#f5f3ff;--muted:#a5a3bb;--purple:#9b7bff;--pink:#f27ab6;--green:#7ee0b1;--yellow:#ffd27a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#30234e 0,#151323 35%,var(--bg) 70%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,input{font:inherit}button{cursor:pointer;border:0}.shell{max-width:1180px;margin:auto;padding:22px 24px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px}.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.12em}.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#b59cff,#7849dc);display:grid;place-items:center;box-shadow:0 8px 28px #8e65ff55}.logo svg{width:23px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.24em;margin-top:3px}.status{border:1px solid var(--line);background:#171725bb;padding:9px 13px;border-radius:99px;color:var(--muted);font-size:12px;display:flex;gap:8px;align-items:center}.dot{width:7px;height:7px;border-radius:50%;background:var(--yellow)}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center;margin:28px 0 30px}.eyebrow{font-size:11px;letter-spacing:.24em;color:#c2adff;font-weight:800}.hero h1{font-size:clamp(38px,6vw,68px);line-height:.98;letter-spacing:-.055em;margin:14px 0}.hero h1 span{color:#b59cff}.hero p{color:var(--muted);line-height:1.7;max-width:540px;margin:0}.hero-art{min-height:220px;border:1px solid #51416c;border-radius:26px;background:linear-gradient(145deg,#30234c,#171725 70%);position:relative;overflow:hidden;display:grid;place-items:center}.hero-art:before,.hero-art:after{content:"";position:absolute;border:1px solid #a98bff55;border-radius:50%;width:220px;height:220px}.hero-art:after{width:300px;height:300px}.mic{z-index:1;width:88px;height:88px;border-radius:28px;background:linear-gradient(145deg,#b69cff,#744bd1);display:grid;place-items:center;box-shadow:0 0 60px #a27aff66}.mic svg{width:43px}.sound{position:absolute;bottom:34px;display:flex;gap:5px;align-items:center;height:35px}.sound i{display:block;width:4px;border-radius:8px;background:#c2aaff;opacity:.85}.sound i:nth-child(3n){height:29px}.sound i:nth-child(3n+1){height:13px}.sound i:nth-child(3n+2){height:21px}
+.actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:24px}.btn{padding:13px 18px;border-radius:13px;font-weight:800;font-size:13px;transition:.2s}.btn.primary{background:linear-gradient(135deg,#b69cff,#8559e8);color:#130e22;box-shadow:0 8px 24px #9b7bff33}.btn.secondary{background:#242438;border:1px solid #3a3854;color:var(--text)}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.section-head{display:flex;justify-content:space-between;align-items:end;margin:34px 0 14px}.section-head h2{font-size:18px;margin:0}.section-head span{font-size:11px;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.step{background:#171725;border:1px solid var(--line);border-radius:15px;padding:14px 12px;min-height:95px}.step b{display:block;color:#bba5ff;font-size:10px;letter-spacing:.12em;margin-bottom:9px}.step strong{font-size:13px}.step p{font-size:10px;color:var(--muted);margin:5px 0 0;line-height:1.4}
+.workspace{margin-top:25px;border:1px solid var(--line);border-radius:22px;background:#151521eF;overflow:hidden}.workspace-top{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.workspace-top h2{font-size:16px;margin:0}.phase{font-size:10px;color:#c8b7ff;letter-spacing:.14em;font-weight:900}.workspace-body{padding:20px}.empty{border:1px dashed #48435e;border-radius:16px;padding:27px;text-align:center;color:var(--muted)}.empty strong{display:block;color:var(--text);margin:8px 0}.room-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field label{display:block;color:var(--muted);font-size:11px;margin:0 0 7px}.field input{width:100%;background:#10101a;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);outline:none}.field input:focus{border-color:var(--purple)}.modal{position:fixed;inset:0;background:#05050bcc;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.show{display:flex}.dialog{width:min(440px,100%);background:#1a1928;border:1px solid #49415f;border-radius:20px;padding:22px;box-shadow:0 20px 80px #0009}.dialog h3{margin:0 0 7px}.dialog p{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 18px}.dialog .field{margin:12px 0}.dialog-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:18px}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;background:#29263c;border:1px solid #62538b;padding:12px 17px;border-radius:12px;font-size:12px;transition:.25s;z-index:9;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{margin-top:25px;color:#77758d;font-size:10px;line-height:1.6;text-align:center}
+@media(max-width:760px){.shell{padding:17px 15px 42px}header{margin-bottom:22px}.hero{grid-template-columns:1fr;gap:18px;margin:18px 0 25px}.hero-art{min-height:170px}.hero h1{font-size:48px}.steps{grid-template-columns:repeat(2,1fr)}.step:last-child{grid-column:span 2}.workspace-body{padding:14px}.room-grid{grid-template-columns:1fr}.status{font-size:10px;padding:8px 10px}.section-head{margin-top:27px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+ <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#171022" stroke-width="2.5" stroke-linecap="round"><rect x="8" y="2" width="8" height="14" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></div><div>DUB PARTY<small>VOICE YOUR SCENE</small></div></div>
+ <div class="status"><i class="dot"></i><span>UI PREVIEW · 서버 연결 전</span></div>
+</header>
+<section class="hero">
+ <div><div class="eyebrow">THE SHOW STARTS WITH YOU</div><h1>MAKE THE<br><span>SCENE YOURS.</span></h1><p>친구들과 한 장면의 주인공이 되어 보세요. 배역을 나누고, 목소리를 녹음하고, 우리만의 더빙 작품을 완성하세요.</p>
+ <div class="actions"><button class="btn primary" onclick="openModal('create')">＋ 방 만들기</button><button class="btn secondary" onclick="openModal('join')">방 코드로 참가하기</button></div></div>
+ <div class="hero-art"><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#211538" stroke-width="1.8" stroke-linecap="round"><rect x="8" y="2" width="8" height="14" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></div><div class="sound"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</section>
+<div class="section-head"><h2>게임 진행 순서</h2><span>5 PHASES · UP TO 5 PLAYERS</span></div>
+<section class="steps">
+ <div class="step"><b>01 · BACKSTAGE</b><strong>대기실</strong><p>친구들과 방에 모이기</p></div>
+ <div class="step"><b>02 · CASTING</b><strong>배역 배정</strong><p>캐릭터와 대사 정하기</p></div>
+ <div class="step"><b>03 · RECORDING</b><strong>녹음</strong><p>각자의 목소리 녹음하기</p></div>
+ <div class="step"><b>04 · PREMIERE</b><strong>완성본 감상</strong><p>모두의 더빙 함께 보기</p></div>
+ <div class="step"><b>05 · VOTING</b><strong>투표 및 결과</strong><p>오늘의 더빙 팀 선정</p></div>
+</section>
+<section class="workspace">
+ <div class="workspace-top"><div><div class="phase">BACKSTAGE / 01</div><h2 style="margin-top:5px">대기실</h2></div><span class="status">0 / 5 PLAYERS</span></div>
+ <div class="workspace-body"><div class="empty"><div style="font-size:25px">🎬</div><strong>아직 참여 중인 방이 없어요</strong><span>새 방을 만들거나 친구에게 받은 방 코드로 참가하세요.</span></div></div>
+</section>
+<footer>본 프로젝트는 독립적으로 제작되는 팬메이드 더빙 파티 게임입니다. 기존 게임의 이름·이미지·소스코드를 사용하지 않습니다.<br>현재 화면은 UI 시제품이며, 온라인 방 생성·접속 및 녹음 공유 기능은 서버 연결 후 활성화됩니다.</footer>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+ <div class="dialog"><h3 id="modalTitle">방 만들기</h3><p id="modalDesc">친구들이 입장할 방 정보를 설정하세요.</p>
+  <div class="field"><label for="roomName">방 이름</label><input id="roomName" maxlength="24" placeholder="예: 금요일 더빙 파티"></div>
+  <div class="field" id="codeField" style="display:none"><label for="roomCode">방 코드</label><input id="roomCode" maxlength="8" placeholder="친구에게 받은 코드"></div>
+  <div class="field"><label for="roomPass">비밀번호</label><input id="roomPass" type="password" maxlength="24" placeholder="방 비밀번호"></div>
+  <div class="dialog-actions"><button class="btn secondary" onclick="closeModal()">취소</button><button class="btn primary" id="modalSubmit" onclick="submitRoom()">계속</button></div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+let mode='create';
+function openModal(next){mode=next;document.getElementById('modal').classList.add('show');document.getElementById('modalTitle').textContent=next==='create'?'새 방 만들기':'방 참가하기';document.getElementById('modalDesc').textContent=next==='create'?'방 이름과 비밀번호를 정하세요.':'친구에게 받은 방 코드와 비밀번호를 입력하세요.';document.getElementById('codeField').style.display=next==='join'?'block':'none';document.getElementById('roomName').style.display=next==='create'?'block':'none';document.getElementById('modalSubmit').textContent=next==='create'?'방 만들기':'참가 시도';}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
+function submitRoom(){let pass=document.getElementById('roomPass').value;if(!pass){toast('비밀번호를 입력해 주세요.');return}if(mode==='create'&&!document.getElementById('roomName').value.trim()){toast('방 이름을 입력해 주세요.');return}if(mode==='join'&&!document.getElementById('roomCode').value.trim()){toast('방 코드를 입력해 주세요.');return}closeModal();toast('화면 시제품입니다. 실제 방 생성과 참가 기능은 서버 연결 후 작동합니다.')}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+</script>
+</body>
+</html>
