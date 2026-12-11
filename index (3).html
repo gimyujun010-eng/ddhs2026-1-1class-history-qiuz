@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VOICE PARTY - 실시간 멀티 더빙 게임</title>
+  <!-- PeerJS: 별도 서버 없이 브라우저 간 5인 멀티플레이 및 음성 데이터 전송 -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1016;
+      --card: #1a1c29;
+      --card-light: #25283a;
+      --primary: #ff477e;
+      --primary-hover: #ff2a68;
+      --secondary: #4cc9f0;
+      --accent: #f7b801;
+      --text: #f8f9fa;
+      --muted: #9aa0b8;
+      --danger: #ff4d4d;
+      --success: #06d6a0;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .logo {
+      font-size: 1.3rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .room-badge {
+      font-size: 0.85rem;
+      background: var(--card-light);
+      padding: 6px 12px;
+      border-radius: 20px;
+      color: var(--secondary);
+      font-weight: 700;
+      display: none;
+    }
+
+    .stage-bar {
+      display: none;
+      justify-content: space-between;
+      background: var(--card);
+      padding: 10px;
+      border-radius: var(--radius);
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .stage-step {
+      flex: 1;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: 10px;
+      color: var(--muted);
+      background: transparent;
+      white-space: nowrap;
+    }
+
+    .stage-step.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    p.desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--card-light);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--secondary);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--secondary); color: #0f1016; }
+    .btn-success { background: var(--success); color: #0f1016; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: var(--text);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .player-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .player-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--card-light);
+      border-radius: 12px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .badge-host { background: var(--accent); color: #000; }
+    .badge-me { background: var(--secondary); color: #000; }
+
+    video {
+      width: 100%;
+      max-height: 320px;
+      background: #000;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .script-box {
+      background: var(--card-light);
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .script-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--secondary);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .script-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .rec-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.2; }
+    }
+
+    .vote-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-light);
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 22, 34, 0.95);
+      border: 1px solid var(--secondary);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">🎙️ VOICE PARTY</div>
+    <div id="roomBadge" class="room-badge">방 코드: ----</div>
+  </header>
+
+  <!-- 5단계 진행 상태 표시줄 -->
+  <div id="stageBar" class="stage-bar">
+    <div class="stage-step active" data-stage="BACKSTAGE">1. 대기실</div>
+    <div class="stage-step" data-stage="CASTING">2. 배역 배정</div>
+    <div class="stage-step" data-stage="RECORDING">3. 동시 녹음</div>
+    <div class="stage-step" data-stage="PREMIERE">4. 완성본 감상</div>
+    <div class="stage-step" data-stage="VOTING">5. 투표/결과</div>
+  </div>
+
+  <!-- 0. 초기 로비 (방 만들기 / 참가하기) -->
+  <div id="screen-lobby" class="card">
+    <h2>🎬 실시간 5인 멀티 더빙 게임</h2>
+    <p class="desc">친구들과 각자의 스마트폰이나 PC로 접속해 영상 속 캐릭터의 목소리를 직접 더빙해보세요!</p>
+
+    <div class="form-group">
+      <label>내 닉네임</label>
+      <input type="text" id="inputNickname" placeholder="예: 더빙왕유준" maxlength="10" />
+    </div>
+
+    <div class="grid-2" style="margin-top: 16px;">
+      <!-- 방 생성 -->
+      <div style="background: var(--card-light); padding: 16px; border-radius: 14px;">
+        <h3 style="font-size: 1rem; margin-bottom: 10px;">👑 새 방 만들기 (방장)</h3>
+        <div class="form-group">
+          <label>방 비밀번호 설정</label>
+          <input type="text" id="createPassword" placeholder="숫자 또는 문자 (예: 1234)" maxlength="12" />
+        </div>
+        <button class="btn btn-primary" id="btnCreateRoom">방 생성하기</button>
+      </div>
+
+      <!-- 방 참가 -->
+      <div style="background: var(--card-light); padding: 16px; border-radius: 14px;">
+        <h3 style="font-size: 1rem; margin-bottom: 10px;">🎟️ 친구 방 참가하기</h3>
+        <div class="form-group">
+          <label>방 코드 (4자리 영문/숫자)</label>
+          <input type="text" id="joinRoomCode" placeholder="예: AB12" maxlength="4" style="text-transform: uppercase;" />
+        </div>
+        <div class="form-group">
+          <label>방 비밀번호</label>
+          <input type="text" id="joinPassword" placeholder="비밀번호 입력" maxlength="12" />
+        </div>
+        <button class="btn btn-secondary" id="btnJoinRoom">방 입장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. BACKSTAGE: 대기실 -->
+  <div id="screen-BACKSTAGE" class="card hidden">
+    <h2>🛋️ 1. BACKSTAGE (대기실)</h2>
+    <p class="desc">친구들에게 아래 <b>방 코드</b>와 <b>비밀번호</b>를 알려주세요. (최대 5명)</p>
+
+    <div style="background: var(--card-light); padding: 14px; border-radius: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div style="font-size: 0.8rem; color: var(--muted);">방 코드 / 비밀번호</div>
+        <div id="displayRoomInfo" style="font-size: 1.2rem; font-weight: 900; color: var(--accent);">---- / ----</div>
+      </div>
+      <button class="btn btn-outline" style="width: auto; padding: 8px 14px; font-size: 0.85rem;" id="btnCopyInvite">초대정보 복사</button>
+    </div>
+
+    <label>참가자 목록 (<span id="playerCount">1</span>/5명)</label>
+    <div id="playerList" class="player-list"></div>
+
+    <!-- 방장 전용 영상 설정 -->
+    <div id="hostVideoSetup" class="hidden" style="margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px;">
+      <h3 style="font-size: 1rem; margin-bottom: 8px;">🎞️ 더빙할 영상 선택 (방장 전용)</h3>
+      <p class="desc" style="margin-bottom: 10px;">스마트폰 갤러리에서 짧은 영상(MP4, 25MB 이하 권장)을 선택하거나 샘플 영상을 사용하세요.</p>
+      <div class="form-group">
+        <input type="file" id="videoFileInput" accept="video/mp4,video/webm,video/*" />
+      </div>
+      <button class="btn btn-outline" id="btnUseSampleVideo" style="margin-bottom: 12px;">기본 샘플 애니메이션 영상 쓰기</button>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <video id="previewVideo" controls playsinline class="hidden"></video>
+      <div id="guestVideoWaiting" class="desc hidden" style="text-align: center; padding: 12px; background: var(--card-light); border-radius: 12px;">
+        방장이 더빙할 영상을 준비하고 있습니다...
+      </div>
+    </div>
+
+    <button id="btnToCasting" class="btn btn-primary hidden" style="margin-top: 16px;">다음: 배역 배정으로 이동 →</button>
+  </div>
+
+  <!-- 2. CASTING: 배역 및 대사 배정 -->
+  <div id="screen-CASTING" class="card hidden">
+    <h2>🎭 2. CASTING (배역 및 대사 배정)</h2>
+    <p class="desc">장면에 등장하는 캐릭터와 대사를 입력하고 참가자에게 배정합니다.</p>
+
+    <div id="hostCastingForm" class="hidden" style="background: var(--card-light); padding: 14px; border-radius: 12px; margin-bottom: 16px;">
+      <div class="grid-2">
+        <div class="form-group">
+          <label>캐릭터 이름</label>
+          <input type="text" id="roleCharName" placeholder="예: 주인공 / 악당" />
+        </div>
+        <div class="form-group">
+          <label>담당 플레이어</label>
+          <select id="rolePlayerSelect"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>대사 내용 (타이밍 힌트 포함)</label>
+        <input type="text" id="roleDialogue" placeholder="예: [0:03] 거기 멈춰! 꼼짝 마라!" />
+      </div>
+      <button class="btn btn-secondary" id="btnAddRole">+ 대사 및 배역 추가</button>
+    </div>
+
+    <label>등록된 대본 목록</label>
+    <div id="castingList" style="margin-top: 8px;"></div>
+
+    <button id="btnToRecording" class="btn btn-primary hidden" style="margin-top: 16px;">다음: 동시 녹음 시작 →</button>
+  </div>
+
+  <!-- 3. RECORDING: 동시 녹음 -->
+  <div id="screen-RECORDING" class="card hidden">
+    <h2>🎙️ 3. RECORDING (더빙 녹음)</h2>
+    <p class="desc">영상을 보면서 내 대사 타이밍에 맞춰 마이크 버튼을 눌러 녹음하세요!</p>
+
+    <video id="recordVideo" controls playsinline></video>
+
+    <div id="myScriptList"></div>
+
+    <div style="background: var(--card-light); padding: 16px; border-radius: 14px; text-align: center; margin-top: 12px;">
+      <div id="micStatus" style="font-size: 0.9rem; margin-bottom: 12px; color: var(--secondary);">
+        아래 버튼을 눌러 마이크 권한을 허용하고 녹음을 시작하세요.
+      </div>
+      <div class="grid-2">
+        <button class="btn btn-danger" id="btnStartRec">● 녹음 시작</button>
+        <button class="btn btn-outline" id="btnStopRec" disabled>■ 녹음 완료 및 전송</button>
+      </div>
+      <div id="myAudioPreviewBox" class="hidden" style="margin-top: 14px;">
+        <p style="font-size: 0.85rem; color: var(--success); margin-bottom: 6px;">✅ 내 녹음 완료! 들어보기:</p>
+        <audio id="myAudioPreview" controls style="width: 100%;"></audio>
+      </div>
+    </div>
+
+    <div style="margin-top: 16px;">
+      <label>참가자 녹음 제출 현황</label>
+      <div id="recordingStatusList" class="player-list"></div>
+    </div>
+
+    <button id="btnToPremiere" class="btn btn-primary hidden" style="margin-top: 16px;">다음: 완성본 다같이 감상 →</button>
+  </div>
+
+  <!-- 4. PREMIERE: 완성본 감상 -->
+  <div id="screen-PREMIERE" class="card hidden">
+    <h2>🍿 4. PREMIERE (더빙 완성본 감상)</h2>
+    <p class="desc">원본 영상(음소거)과 친구들이 녹음한 목소리가 동시에 재생됩니다!</p>
+
+    <video id="premiereVideo" muted playsinline></video>
+    <div id="premiereAudioContainer"></div>
+
+    <button class="btn btn-success" id="btnPlayPremiere">▶️ 더빙 완성본 동시 재생하기</button>
+
+    <button id="btnToVoting" class="btn btn-primary hidden" style="margin-top: 16px;">다음: 베스트 더빙 투표 →</button>
+  </div>
+
+  <!-- 5. VOTING: 투표 및 결과 -->
+  <div id="screen-VOTING" class="card hidden">
+    <h2>🏆 5. VOTING (투표 및 결과 발표)</h2>
+    <p class="desc">가장 찰떡같은 연기를 보여준 플레이어에게 투표하세요!</p>
+
+    <div id="votingList"></div>
+
+    <div id="voteResultBox" class="hidden" style="margin-top: 20px; padding: 18px; background: linear-gradient(135deg, #25283a, #1a1c29); border: 2px solid var(--accent); border-radius: 14px; text-align: center;">
+      <div style="font-size: 0.9rem; color: var(--accent); font-weight: 700;">🎉 오늘의 베스트 성우상 🎉</div>
+      <div id="winnerName" style="font-size: 1.6rem; font-weight: 900; margin: 8px 0;">---</div>
+      <div id="voteBreakdown" style="font-size: 0.9rem; color: var(--muted);"></div>
+    </div>
+
+    <button id="btnRestartGame" class="btn btn-outline hidden" style="margin-top: 16px;">🔄 대기실로 돌아가 새 게임 하기</button>
+  </div>
+</div>
+
+<div id="toast" class="toast">알림 메시지</div>
+
+<script>
+  // ==========================================
+  // 전역 상태 관리
+  // ==========================================
+  const APP_PREFIX = "voiceparty-2026-";
+  let peer = null;
+  let isHost = false;
+  let myId = "";
+  let myNickname = "";
+  let roomCode = "";
+  let roomPassword = "";
+  let hostConn = null; // 게스트 -> 방장 연결
+  let guestConns = {}; // 방장 -> 게스트들 연결
+
+  // 방 전체 공유 상태 (방장이 마스터 권한 보유)
+  let roomState = {
+    stage: "BACKSTAGE", // BACKSTAGE, CASTING, RECORDING, PREMIERE, VOTING
+    players: [], // { id, nickname, isHost, hasRecorded, voteTarget }
+    roles: [], // { id, charName, playerId, playerName, dialogue }
+    videoData: "", // URL 또는 Base64 데이터
+    recordings: {} // playerId: base64AudioData
+  };
+
+  let mediaRecorder = null;
+  let audioChunks = [];
+
+  // ==========================================
+  // 유틸리티 함수
+  // ==========================================
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => { t.style.display = "none"; }, 3000);
+  }
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 4; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  }
+
+  // 방장 -> 모든 게스트에게 상태 브로드캐스트
+  function broadcastState() {
+    if (!isHost) return;
+    renderAll();
+    Object.values(guestConns).forEach(conn => {
+      if (conn.open) {
+        conn.send({ type: "SYNC_STATE", state: roomState });
+      }
+    });
+  }
+
+  // ==========================================
+  // 1. 방 생성 (방장)
+  // ==========================================
+  document.getElementById("btnCreateRoom").addEventListener("click", () => {
+    const nick = document.getElementById("inputNickname").value.trim();
+    const pw = document.getElementById("createPassword").value.trim();
+    if (!nick) return showToast("닉네임을 입력해주세요!");
+    if (!pw) return showToast("방 비밀번호를 설정해주세요!");
+
+    myNickname = nick;
+    roomPassword = pw;
+    roomCode = generateRoomCode();
+    isHost = true;
+
+    const btn = document.getElementById("btnCreateRoom");
+    btn.disabled = true;
+    btn.textContent = "방 생성 중...";
+
+    peer = new Peer(APP_PREFIX + roomCode);
+
+    peer.on("open", (id) => {
+      myId = id;
+      roomState.players = [{
+        id: myId,
+        nickname: myNickname,
+        isHost: true,
+        hasRecorded: false,
+        voteTarget: null
+      }];
+      enterGameUI();
+      broadcastState();
+      showToast(`방이 생성되었습니다! 코드: ${roomCode}`);
+    });
+
+    peer.on("connection", (conn) => {
+      conn.on("data", (data) => handleHostReceiveData(conn, data));
+      conn.on("close", () => {
+        roomState.players = roomState.players.filter(p => p.id !== conn.peer);
+        delete guestConns[conn.peer];
+        broadcastState();
+      });
+    });
+
+    peer.on("error", (err) => {
+      btn.disabled = false;
+      btn.textContent = "방 생성하기";
+      showToast("연결 오류가 발생했습니다. 다시 시도해주세요.");
+    });
+  });
+
+  // 방장이 게스트 메시지 처리
+  function handleHostReceiveData(conn, data) {
+    if (data.type === "JOIN_REQUEST") {
+      if (data.password !== roomPassword) {
+        conn.send({ type: "JOIN_REJECTED", reason: "비밀번호가 일치하지 않습니다." });
+        setTimeout(() => conn.close(), 500);
+        return;
+      }
+      if (roomState.players.length >= 5) {
+        conn.send({ type: "JOIN_REJECTED", reason: "방 인원(최대 5명)이 가득 찼습니다." });
+        setTimeout(() => conn.close(), 500);
+        return;
+      }
+      guestConns[conn.peer] = conn;
+      roomState.players.push({
+        id: conn.peer,
+        nickname: data.nickname,
+        isHost: false,
+        hasRecorded: false,
+        voteTarget: null
+      });
+      conn.send({ type: "JOIN_ACCEPTED", state: roomState });
+      broadcastState();
+      showToast(`${data.nickname}님이 입장했습니다!`);
+    }
+
+    if (data.type === "SUBMIT_AUDIO") {
+      roomState.recordings[data.playerId] = data.audioData;
+      const p = roomState.players.find(x => x.id === data.playerId);
+      if (p) p.hasRecorded = true;
+      broadcastState();
+      showToast(`${p ? p.nickname : "참가자"}님의 녹음이 도착했습니다!`);
+    }
+
+    if (data.type === "SUBMIT_VOTE") {
+      const p = roomState.players.find(x => x.id === data.voterId);
+      if (p) p.voteTarget = data.targetId;
+      broadcastState();
+    }
+  }
+
+  // ==========================================
+  // 2. 방 참가 (게스트)
+  // ==========================================
+  document.getElementById("btnJoinRoom").addEventListener("click", () => {
+    const nick = document.getElementById("inputNickname").value.trim();
+    const code = document.getElementById("joinRoomCode").value.trim().toUpperCase();
+    const pw = document.getElementById("joinPassword").value.trim();
+
+    if (!nick) return showToast("닉네임을 입력해주세요!");
+    if (code.length !== 4) return showToast("4자리 방 코드를 입력해주세요!");
+    if (!pw) return showToast("비밀번호를 입력해주세요!");
+
+    myNickname = nick;
+    roomCode = code;
+    roomPassword = pw;
+    isHost = false;
+
+    const btn = document.getElementById("btnJoinRoom");
+    btn.disabled = true;
+    btn.textContent = "방 찾는 중...";
+
+    peer = new Peer();
+
+    peer.on("open", (id) => {
+      myId = id;
+      hostConn = peer.connect(APP_PREFIX + roomCode);
+
+      hostConn.on("open", () => {
+        hostConn.send({
+          type: "JOIN_REQUEST",
+          nickname: myNickname,
+          password: roomPassword
+        });
+      });
+
+      hostConn.on("data", (data) => {
+        if (data.type === "JOIN_REJECTED") {
+          showToast(data.reason);
+          btn.disabled = false;
+          btn.textContent = "방 입장하기";
+          peer.destroy();
+        }
+        if (data.type === "JOIN_ACCEPTED") {
+          roomState = data.state;
+          enterGameUI();
+          renderAll();
+          showToast("방에 입장했습니다!");
+        }
+        if (data.type === "SYNC_STATE") {
+          roomState = data.state;
+          renderAll();
+        }
+      });
+
+      hostConn.on("close", () => {
+        showToast("방장과의 연결이 종료되었습니다.");
+        setTimeout(() => location.reload(), 2000);
+      });
+    });
+
+    peer.on("error", () => {
+      btn.disabled = false;
+      btn.textContent = "방 입장하기";
+      showToast("방을 찾을 수 없습니다. 방 코드를 확인해주세요.");
+    });
+  });
+
+  // ==========================================
+  // UI 진입 및 공통 렌더링
+  // ==========================================
+  function enterGameUI() {
+    document.getElementById("screen-lobby").classList.add("hidden");
+    document.getElementById("stageBar").style.display = "flex";
+    const badge = document.getElementById("roomBadge");
+    badge.style.display = "inline-block";
+    badge.textContent = `방 코드: ${roomCode}`;
+    document.getElementById("displayRoomInfo").textContent = `${roomCode} / ${roomPassword}`;
+
+    if (isHost) {
+      document.getElementById("hostVideoSetup").classList.remove("hidden");
+      document.getElementById("btnToCasting").classList.remove("hidden");
+      document.getElementById("hostCastingForm").classList.remove("hidden");
+      document.getElementById("btnToRecording").classList.remove("hidden");
+      document.getElementById("btnToPremiere").classList.remove("hidden");
+      document.getElementById("btnToVoting").classList.remove("hidden");
+      document.getElementById("btnRestartGame").classList.remove("hidden");
+    } else {
+      document.getElementById("guestVideoWaiting").classList.remove("hidden");
+    }
+  }
+
+  document.getElementById("btnCopyInvite").addEventListener("click", () => {
+    const text = `[VOICE PARTY 더빙게임 초대]\n접속 주소: ${location.href}\n방 코드: ${roomCode}\n비밀번호: ${roomPassword}`;
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("초대 정보가 복사되었습니다! 카카오톡에 붙여넣기 하세요.");
+    });
+  });
+
+  // 영상 업로드 및 샘플 선택 (방장)
+  document.getElementById("videoFileInput").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      return showToast("용량이 너무 큽니다. 25MB 이하의 짧은 영상을 선택해주세요.");
+    }
+    showToast("영상을 불러오는 중...");
+    const reader = new FileReader();
+    reader.onload = () => {
+      roomState.videoData = reader.result;
+      broadcastState();
+      showToast("영상이 참가자들과 공유되었습니다!");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("btnUseSampleVideo").addEventListener("click", () => {
+    // CORS 지원 공개 샘플 애니메이션 영상 (Big Buck Bunny 클립)
+    roomState.videoData = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
+    broadcastState();
+    showToast("기본 샘플 영상이 설정되었습니다!");
+  });
+
+  // 배역 및 대사 추가 (방장)
+  document.getElementById("btnAddRole").addEventListener("click", () => {
+    const charName = document.getElementById("roleCharName").value.trim();
+    const playerId = document.getElementById("rolePlayerSelect").value;
+    const dialogue = document.getElementById("roleDialogue").value.trim();
+
+    if (!charName || !dialogue) return showToast("캐릭터 이름과 대사를 모두 입력하세요!");
+    const player = roomState.players.find(p => p.id === playerId);
+
+    roomState.roles.push({
+      id: Date.now().toString(),
+      charName,
+      playerId,
+      playerName: player ? player.nickname : "미정",
+      dialogue
+    });
+
+    document.getElementById("roleCharName").value = "";
+    document.getElementById("roleDialogue").value = "";
+    broadcastState();
+  });
+
+  // 단계 전환 버튼 (방장)
+  document.getElementById("btnToCasting").addEventListener("click", () => {
+    if (!roomState.videoData) return showToast("먼저 더빙할 영상을 선택해주세요!");
+    roomState.stage = "CASTING";
+    broadcastState();
+  });
+
+  document.getElementById("btnToRecording").addEventListener("click", () => {
+    if (roomState.roles.length === 0) return showToast("최소 1개 이상의 배역과 대사를 추가해주세요!");
+    roomState.stage = "RECORDING";
+    broadcastState();
+  });
+
+  document.getElementById("btnToPremiere").addEventListener("click", () => {
+    roomState.stage = "PREMIERE";
+    broadcastState();
+  });
+
+  document.getElementById("btnToVoting").addEventListener("click", () => {
+    roomState.stage = "VOTING";
+    broadcastState();
+  });
+
+  document.getElementById("btnRestartGame").addEventListener("click", () => {
+    roomState.stage = "BACKSTAGE";
+    roomState.roles = [];
+    roomState.recordings = {};
+    roomState.players.forEach(p => {
+      p.hasRecorded = false;
+      p.voteTarget = null;
+    });
+    broadcastState();
+  });
+
+  // ==========================================
+  // 3. 마이크 녹음 및 전송 로직
+  // ==========================================
+  document.getElementById("btnStartRec").addEventListener("click", async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64Audio = reader.result;
+          document.getElementById("myAudioPreview").src = base64Audio;
+          document.getElementById("myAudioPreviewBox").classList.remove("hidden");
+
+          if (isHost) {
+            roomState.recordings[myId] = base64Audio;
+            const me = roomState.players.find(p => p.id === myId);
+            if (me) me.hasRecorded = true;
+            broadcastState();
+            showToast("내 녹음이 저장되었습니다!");
+          } else {
+            hostConn.send({
+              type: "SUBMIT_AUDIO",
+              playerId: myId,
+              audioData: base64Audio
+            });
+            showToast("방장에게 녹음 파일을 전송했습니다!");
+          }
+        };
+        reader.readAsDataURL(audioBlob);
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      // 영상도 처음부터 함께 재생
+      const recVid = document.getElementById("recordVideo");
+      recVid.currentTime = 0;
+      recVid.muted = true;
+      recVid.play();
+
+      mediaRecorder.start();
+      document.getElementById("btnStartRec").disabled = true;
+      document.getElementById("btnStopRec").disabled = false;
+      document.getElementById("micStatus").innerHTML = `<span class="rec-indicator"></span> <b>녹음 중입니다!</b> 영상에 맞춰 대사를 읽으세요!`;
+    } catch (err) {
+      showToast("마이크 권한이 거부되었거나 지원하지 않는 브라우저입니다.");
+    }
+  });
+
+  document.getElementById("btnStopRec").addEventListener("click", () => {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      mediaRecorder.stop();
+      document.getElementById("recordVideo").pause();
+      document.getElementById("btnStartRec").disabled = false;
+      document.getElementById("btnStopRec").disabled = true;
+      document.getElementById("micStatus").textContent = "녹음이 완료되었습니다. 다시 녹음하려면 '녹음 시작'을 누르세요.";
+    }
+  });
+
+  // ==========================================
+  // 4. 완성본 감상 (영상 + 전체 음성 동시 재생)
+  // ==========================================
+  document.getElementById("btnPlayPremiere").addEventListener("click", () => {
+    const vid = document.getElementById("premiereVideo");
+    const audios = document.querySelectorAll(".premiere-audio");
+
+    vid.currentTime = 0;
+    vid.muted = true;
+    vid.play();
+
+    audios.forEach(a => {
+      a.currentTime = 0;
+      a.play().catch(() => {});
+    });
+    showToast("🎬 더빙 완성본 상영을 시작합니다!");
+  });
+
+  // ==========================================
+  // 전체 화면 동기화 렌더링
+  // ==========================================
+  function renderAll() {
+    // 1) 상단 단계 표시줄 활성화
+    document.querySelectorAll(".stage-step").forEach(el => {
+      el.classList.toggle("active", el.dataset.stage === roomState.stage);
+    });
+
+    // 2) 현재 단계 화면만 표시
+    ["BACKSTAGE", "CASTING", "RECORDING", "PREMIERE", "VOTING"].forEach(st => {
+      document.getElementById(`screen-${st}`).classList.toggle("hidden", roomState.stage !== st);
+    });
+
+    // 3) 대기실 플레이어 목록
+    document.getElementById("playerCount").textContent = roomState.players.length;
+    const pList = document.getElementById("playerList");
+    pList.innerHTML = roomState.players.map(p => `
+      <div class="player-item">
+        <span><b>${p.nickname}</b></span>
+        <div>
+          ${p.isHost ? '<span class="badge badge-host">방장</span>' : ''}
+          ${p.id === myId ? '<span class="badge badge-me">나</span>' : ''}
+        </div>
+      </div>
+    `).join("");
+
+    // 4) 영상 소스 동기화
+    if (roomState.videoData) {
+      document.getElementById("guestVideoWaiting").classList.add("hidden");
+      ["previewVideo", "recordVideo", "premiereVideo"].forEach(vidId => {
+        const v = document.getElementById(vidId);
+        v.classList.remove("hidden");
+        if (v.src !== roomState.videoData) {
+          v.src = roomState.videoData;
+        }
+      });
+    }
+
+    // 5) 배역 배정 플레이어 드롭다운 및 대본 목록
+    const select = document.getElementById("rolePlayerSelect");
+    if (select) {
+      select.innerHTML = roomState.players.map(p => `<option value="${p.id}">${p.nickname}</option>`).join("");
+    }
+
+    const cList = document.getElementById("castingList");
+    if (roomState.roles.length === 0) {
+      cList.innerHTML = `<p class="desc">아직 등록된 대사가 없습니다.</p>`;
+    } else {
+      cList.innerHTML = roomState.roles.map((r, idx) => `
+        <div class="script-box">
+          <div class="script-header">
+            <span>🎭 ${r.charName} (담당: ${r.playerName})</span>
+            ${isHost ? `<span style="cursor:pointer; color:var(--danger);" onclick="deleteRole(${idx})">삭제</span>` : ''}
+          </div>
+          <div class="script-text">"${r.dialogue}"</div>
+        </div>
+      `).join("");
+    }
+
+    // 6) 녹음 화면 내 대사 및 제출 현황
+    const myRoles = roomState.roles.filter(r => r.playerId === myId);
+    const myScriptEl = document.getElementById("myScriptList");
+    if (myRoles.length > 0) {
+      myScriptEl.innerHTML = `<label style="color:var(--accent);">★ 내가 맡은 대사</label>` + myRoles.map(r => `
+        <div class="script-box" style="border-left-color: var(--accent);">
+          <div class="script-header"><span>🎭 ${r.charName}</span></div>
+          <div class="script-text">"${r.dialogue}"</div>
+        </div>
+      `).join("");
+    } else {
+      myScriptEl.innerHTML = `<p class="desc">배정된 대사가 없거나 자유 애드리브 역할입니다!</p>`;
+    }
+
+    document.getElementById("recordingStatusList").innerHTML = roomState.players.map(p => `
+      <div class="player-item">
+        <span>${p.nickname}</span>
+        <span class="badge" style="background:${p.hasRecorded ? 'var(--success)' : 'rgba(255,255,255,0.1)'}; color:${p.hasRecorded ? '#000' : '#fff'};">
+          ${p.hasRecorded ? '녹음 완료 ✅' : '녹음 대기 중...'}
+        </span>
+      </div>
+    `).join("");
+
+    // 7) 완성본 감상 오디오 태그 생성
+    const audioContainer = document.getElementById("premiereAudioContainer");
+    audioContainer.innerHTML = "";
+    Object.entries(roomState.recordings).forEach(([pid, src]) => {
+      const audio = document.createElement("audio");
+      audio.src = src;
+      audio.className = "premiere-audio";
+      audioContainer.appendChild(audio);
+    });
+
+    // 8) 투표 화면 렌더링
+    const me = roomState.players.find(p => p.id === myId);
+    const myVote = me ? me.voteTarget : null;
+    const vList = document.getElementById("votingList");
+    vList.innerHTML = roomState.players.map(p => `
+      <div class="vote-card">
+        <div>
+          <b>${p.nickname}</b>
+          <div style="font-size:0.8rem; color:var(--muted);">
+            ${roomState.roles.filter(r => r.playerId === p.id).map(r => r.charName).join(", ") || "참가자"}
+          </div>
+        </div>
+        <button class="btn ${myVote === p.id ? 'btn-success' : 'btn-primary'}" style="width:auto; padding:8px 16px;" onclick="castVote('${p.id}')">
+          ${myVote === p.id ? '투표 완료 ✔' : '투표하기'}
+        </button>
+      </div>
+    `).join("");
+
+    // 투표 결과 계산
+    const votedPlayers = roomState.players.filter(p => p.voteTarget);
+    if (votedPlayers.length > 0) {
+      document.getElementById("voteResultBox").classList.remove("hidden");
+      const counts = {};
+      roomState.players.forEach(p => counts[p.id] = 0);
+      votedPlayers.forEach(p => {
+        if (counts[p.voteTarget] !== undefined) counts[p.voteTarget]++;
+      });
+
+      let maxVotes = -1;
+      let winners = [];
+      roomState.players.forEach(p => {
+        if (counts[p.id] > maxVotes) {
+          maxVotes = counts[p.id];
+          winners = [p.nickname];
+        } else if (counts[p.id] === maxVotes) {
+          winners.push(p.nickname);
+        }
+      });
+
+      document.getElementById("winnerName").textContent = `👑 ${winners.join(", ")} (${maxVotes}표)`;
+      document.getElementById("voteBreakdown").textContent =
+        `총 ${votedPlayers.length}/${roomState.players.length}명 투표 참여 | ` +
+        roomState.players.map(p => `${p.nickname}: ${counts[p.id]}표`).join(" · ");
+    } else {
+      document.getElementById("voteResultBox").classList.add("hidden");
+    }
+  }
+
+  window.deleteRole = function(idx) {
+    if (!isHost) return;
+    roomState.roles.splice(idx, 1);
+    broadcastState();
+  };
+
+  window.castVote = function(targetId) {
+    if (isHost) {
+      const me = roomState.players.find(p => p.id === myId);
+      if (me) me.voteTarget = targetId;
+      broadcastState();
+    } else {
+      hostConn.send({
+        type: "SUBMIT_VOTE",
+        voterId: myId,
+        targetId: targetId
+      });
+    }
+    showToast("투표가 반영되었습니다!");
+  };
+</script>
+</body>
+</html>
